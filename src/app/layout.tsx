@@ -36,10 +36,18 @@ export default function RootLayout({
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
-          <header>
+          <header className="flex justify-end items-center px-6 py-3 gap-3">
             <SignedOut>
-              <SignInButton />
-              <SignUpButton />
+              <SignInButton mode="modal">
+                <button className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium hover:bg-gray-100 hover:text-black transition-colors">
+                  Sign In
+                </button>
+              </SignInButton>
+              <SignUpButton mode="modal">
+                <button className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium hover:bg-gray-100 hover:text-black transition-colors">
+                  Sign Up
+                </button>
+              </SignUpButton>
             </SignedOut>
             <SignedIn>
               <UserButton />
