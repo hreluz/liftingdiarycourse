@@ -2,12 +2,9 @@ import { db } from "@/db"
 import { workouts, workoutExercises, exercises, sets } from "@/db/schema"
 import { eq, and, gte, lt } from "drizzle-orm"
 
-export async function getWorkoutsForUserByDate(userId: string, date: Date) {
-  const startOfDay = new Date(date)
-  startOfDay.setHours(0, 0, 0, 0)
-
-  const endOfDay = new Date(date)
-  endOfDay.setHours(23, 59, 59, 999)
+export async function getWorkoutsForUserByDate(userId: string, dateString: string) {
+  const startOfDay = new Date(`${dateString}T00:00:00.000Z`)
+  const endOfDay = new Date(`${dateString}T23:59:59.999Z`)
 
   return db
     .select({

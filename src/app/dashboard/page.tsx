@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
+import { format } from "date-fns"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getWorkoutsForUserByDate, WorkoutRow } from "@/data/workouts"
 import { DatePicker } from "./DatePicker"
@@ -58,9 +59,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   if (!userId) redirect("/")
 
   const { date: dateParam } = await searchParams
-  const selectedDate = dateParam ? new Date(dateParam) : new Date()
+  const dateString = dateParam ?? format(new Date(), "yyyy-MM-dd")
+  const selectedDate = (() => {
+    const [year, month, day] = dateString.split("-").map(Number)
+    return new Date(year, month - 1, day)
+  })()
 
-  const rows = await getWorkoutsForUserByDate(userId, selectedDate)
+  const rows = await getWorkoutsForUserByDate(userId, dateString)
   const workouts = groupByWorkoutAndExercise(rows)
 
   return (
