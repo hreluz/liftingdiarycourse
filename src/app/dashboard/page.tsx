@@ -1,25 +1,67 @@
-"use client";
+import { auth } from "@clerk/nextjs/server"
+import { redirect } from "next/navigation"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getWorkoutsForUserByDate, WorkoutRow } from "@/data/workouts"
+import { DatePicker } from "./DatePicker"
 
-import { useState } from "react";
-import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+interface PageProps {
+  searchParams: Promise<{ date?: string }>
+}
 
-const mockWorkouts = [
-  { id: 1, name: "Bench Press", sets: 4, reps: 8, weight: "80kg" },
-  { id: 2, name: "Squat", sets: 3, reps: 10, weight: "100kg" },
-  { id: 3, name: "Deadlift", sets: 3, reps: 5, weight: "120kg" },
-];
+function groupByWorkoutAndExercise(rows: WorkoutRow[]) {
+  const workoutMap = new Map<
+    number,
+    {
+      workoutId: number
+      workoutName: string | null
+      exercises: Map<
+        number,
+        { name: string; order: number; sets: { setNumber: number; reps: number; weight: string | null }[] }
+      >
+    }
+  >()
 
-export default function DashboardPage() {
-  const [date, setDate] = useState<Date>(new Date());
+  for (const row of rows) {
+    if (!workoutMap.has(row.workoutId)) {
+      workoutMap.set(row.workoutId, {
+        workoutId: row.workoutId,
+        workoutName: row.workoutName,
+        exercises: new Map(),
+      })
+    }
+
+    const workout = workoutMap.get(row.workoutId)!
+
+    if (!workout.exercises.has(row.workoutExerciseId)) {
+      workout.exercises.set(row.workoutExerciseId, {
+        name: row.exerciseName,
+        order: row.exerciseOrder,
+        sets: [],
+      })
+    }
+
+    workout.exercises.get(row.workoutExerciseId)!.sets.push({
+      setNumber: row.setNumber,
+      reps: row.reps,
+      weight: row.weight,
+    })
+  }
+
+  return Array.from(workoutMap.values()).map((w) => ({
+    ...w,
+    exercises: Array.from(w.exercises.values()).sort((a, b) => a.order - b.order),
+  }))
+}
+
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const { userId } = await auth()
+  if (!userId) redirect("/")
+
+  const { date: dateParam } = await searchParams
+  const selectedDate = dateParam ? new Date(dateParam) : new Date()
+
+  const rows = await getWorkoutsForUserByDate(userId, selectedDate)
+  const workouts = groupByWorkoutAndExercise(rows)
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black p-8">
@@ -28,52 +70,44 @@ export default function DashboardPage() {
           Workout Diary
         </h1>
 
-        {/* Date Picker */}
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-zinc-500 dark:text-zinc-400">
-            Showing workouts for:
-          </span>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="gap-2">
-                <CalendarIcon className="h-4 w-4" />
-                {format(date, "do MMM yyyy")}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={date}
-                onSelect={(d) => d && setDate(d)}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
+        <DatePicker selected={selectedDate} />
 
-        {/* Workout List */}
         <div className="space-y-3">
           <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">
             Logged workouts
           </h2>
 
-          {mockWorkouts.length === 0 ? (
+          {workouts.length === 0 ? (
             <Card>
               <CardContent className="py-10 text-center text-zinc-400">
                 No workouts logged for this date.
               </CardContent>
             </Card>
           ) : (
-            mockWorkouts.map((workout) => (
-              <Card key={workout.id}>
+            workouts.map((workout) => (
+              <Card key={workout.workoutId}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{workout.name}</CardTitle>
+                  <CardTitle className="text-base">
+                    {workout.workoutName ?? "Workout"}
+                  </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                    {workout.sets} sets &times; {workout.reps} reps &mdash;{" "}
-                    {workout.weight}
-                  </p>
+                <CardContent className="space-y-3">
+                  {workout.exercises.map((exercise) => (
+                    <div key={exercise.name}>
+                      <p className="text-sm font-medium">{exercise.name}</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {exercise.sets.map((set) => (
+                          <li
+                            key={set.setNumber}
+                            className="text-sm text-zinc-500 dark:text-zinc-400"
+                          >
+                            Set {set.setNumber}: {set.reps} reps
+                            {set.weight ? ` — ${set.weight}kg` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             ))
@@ -81,5 +115,5 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
-  );
+  )
 }
