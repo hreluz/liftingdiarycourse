@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## IMPORTANT: Docs-First Requirement
+
+**Before generating any code, always read the relevant documentation file(s) in the `/docs` directory first.** These files contain project-specific guidelines, patterns, and conventions that must be followed. Do not generate code without first consulting the applicable doc(s).
+
+- /docs/ui.md
+
 ## Commands
 
 ```bash
