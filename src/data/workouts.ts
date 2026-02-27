@@ -2,6 +2,15 @@ import { db } from "@/db"
 import { workouts, workoutExercises, exercises, sets } from "@/db/schema"
 import { eq, and, gte, lt } from "drizzle-orm"
 
+export async function createWorkout(userId: string, name: string, date: Date) {
+  const [workout] = await db
+    .insert(workouts)
+    .values({ userId, name, startedAt: date })
+    .returning()
+
+  return workout
+}
+
 export async function getWorkoutsForUserByDate(userId: string, dateString: string) {
   const startOfDay = new Date(`${dateString}T00:00:00.000Z`)
   const endOfDay = new Date(`${dateString}T23:59:59.999Z`)
@@ -21,14 +30,14 @@ export async function getWorkoutsForUserByDate(userId: string, dateString: strin
       setOrder: sets.order,
     })
     .from(workouts)
-    .innerJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
-    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
-    .innerJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
+    .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
+    .leftJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .leftJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
     .where(
       and(
         eq(workouts.userId, userId),
-        gte(workouts.createdAt, startOfDay),
-        lt(workouts.createdAt, endOfDay)
+        gte(workouts.startedAt, startOfDay),
+        lt(workouts.startedAt, endOfDay)
       )
     )
 }
