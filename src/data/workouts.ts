@@ -43,3 +43,20 @@ export async function getWorkoutsForUserByDate(userId: string, dateString: strin
 }
 
 export type WorkoutRow = Awaited<ReturnType<typeof getWorkoutsForUserByDate>>[number]
+
+export async function getWorkoutById(workoutId: number, userId: string) {
+  const [workout] = await db
+    .select()
+    .from(workouts)
+    .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)))
+    .limit(1)
+
+  return workout
+}
+
+export async function updateWorkout(workoutId: number, userId: string, name: string, date: Date) {
+  await db
+    .update(workouts)
+    .set({ name, startedAt: date, updatedAt: new Date() })
+    .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)))
+}
