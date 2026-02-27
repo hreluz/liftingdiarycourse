@@ -127,6 +127,36 @@ export async function createWorkoutAction(input: { name: string; date: Date }) {
 }
 ```
 
+## Redirects After Mutations
+
+**Server Actions MUST NOT call `redirect()`. Redirects must be handled client-side.**
+
+In Next.js, `redirect()` works by throwing a special internal error. When a Server Action is called from a Client Component and wrapped in a `try/catch` (as required for error handling), that error is caught and swallowed — silently preventing the navigation from ever happening.
+
+- Do NOT import or call `redirect()` from `next/navigation` inside a Server Action
+- Instead, return the destination URL as data from the action
+- The calling Client Component handles navigation using `router.push()`
+
+```ts
+// CORRECT: return the redirect URL as data
+export async function createWorkoutAction(input: { name: string; date: Date }) {
+  // ... validate, mutate ...
+  return { redirectUrl: `/dashboard?date=${format(date, "yyyy-MM-dd")}` }
+}
+
+// In the Client Component:
+const { redirectUrl } = await createWorkoutAction(input)
+router.push(redirectUrl)
+```
+
+```ts
+// WRONG: redirect() inside a Server Action will be swallowed by try/catch
+export async function createWorkoutAction(input: { name: string; date: Date }) {
+  // ... validate, mutate ...
+  redirect(`/dashboard?date=${format(date, "yyyy-MM-dd")}`) // ❌
+}
+```
+
 ## Data Access Security — CRITICAL
 
 The same ownership rules from data fetching apply to mutations.

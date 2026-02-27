@@ -33,6 +33,8 @@ function groupByWorkoutAndExercise(rows: WorkoutRow[]) {
 
     const workout = workoutMap.get(row.workoutId)!
 
+    if (row.workoutExerciseId === null) continue
+
     if (!workout.exercises.has(row.workoutExerciseId)) {
       workout.exercises.set(row.workoutExerciseId, {
         name: row.exerciseName,
